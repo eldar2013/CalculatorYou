@@ -104,7 +104,7 @@ struct MainView: View {
         let key = keys[i]
         let dark = i < 3 || i % 4 == 3
         let bg: Color = i == 19 ? .light : (i < 3 ? .action : (dark ? .lime : .digit))
-        return ElasticKey(action: { tap(key) }) label: {
+        return ElasticKey(action: { tap(key) }, label: {
             ZStack {
                 KeyShape(style:style).fill(bg)
                 Group {
@@ -113,7 +113,7 @@ struct MainView: View {
                 }.font(.system(size:d * (i < 3 || key == "del" ? 0.34 : 0.43),weight:.regular,design:.rounded))
                     .foregroundStyle(dark ? Color.ink : Color.light)
             }.frame(width:d,height:d).contentShape(Rectangle())
-        }.accessibilityLabel(key == "del" ? "Стереть символ" : key)
+        }).accessibilityLabel(key == "del" ? "Стереть символ" : key)
     }
     var body: some View {
         GeometryReader { geo in
