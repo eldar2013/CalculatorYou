@@ -7,3 +7,4 @@ for (input, expected) in [("500×4", "2000"), ("0.1+0.2", "0.3"), ("2+3×4", "14
 var calc = Calculator()
 for key in ["1", "÷", "0", "="] { calc.press(key) }
 precondition(!calc.error.isEmpty)
+
