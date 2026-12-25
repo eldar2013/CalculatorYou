@@ -1,6 +1,6 @@
 import SwiftUI
 
-@main struct LimeApp: App {
+@main struct CalculatorYouApp: App {
     var body: some Scene { WindowGroup { MainView().preferredColorScheme(.dark) } }
 }
 extension Color {
@@ -43,9 +43,45 @@ struct KeyShape: Shape {
         }
     }
 }
-struct PressStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label.scaleEffect(configuration.isPressed ? 0.91 : 1).opacity(configuration.isPressed ? 0.75 : 1)
+extension StyleID {
+    var title: String {
+        switch self {
+        case .circle: return "Круг"
+        case .square: return "Квадрат"
+        case .slanted: return "Наклонный квадрат"
+        case .arch: return "Арка"
+        case .sunny: return "Солнце"
+        case .flower: return "Цветок"
+        }
+    }
+}
+struct Stretch: GeometryEffect {
+    var animatableData: CGSize.AnimatableData
+    func effectValue(size: CGSize) -> ProjectionTransform {
+        var v = CGSize.zero
+        v.animatableData = animatableData
+        let r = max(0.001, hypot(v.width,v.height))
+        let x = v.width/r, y = v.height/r
+        let k = 0.65*r/(r + max(1,size.width)*0.65)
+        let a = k*(x*x - 0.12*y*y)
+        let b = k*1.12*x*y
+        let e = k*(y*y - 0.12*x*x)
+        let h = size.width/2
+        return ProjectionTransform(CGAffineTransform(a:1+a,b:b,c:b,d:1+e,tx:h*(k*x-a-b),ty:h*(k*y-b-e)))
+    }
+}
+struct ElasticKey<Label: View>: View {
+    let action: () -> Void
+    @ViewBuilder let label: () -> Label
+    @GestureState(resetTransaction: Transaction(animation: .spring(response:0.32,dampingFraction:0.62))) private var drag: CGSize? = nil
+    var body: some View {
+        label().modifier(Stretch(animatableData:(drag ?? .zero).animatableData))
+            .opacity(drag == nil ? 1 : 0.86)
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance:0,coordinateSpace:.global)
+                .updating($drag) { value,state,_ in state = value.translation }
+                .onEnded { _ in action() })
+            .accessibilityAddTraits(.isButton).accessibilityAction { action() }
     }
 }
 struct MainView: View {
@@ -54,7 +90,7 @@ struct MainView: View {
     @State private var model = Calculator()
     @State private var settings = false
     @State private var history = false
-    let keys = ["AC","()","%","÷","7","8","9","×","4","5","6","−","1","2","3","+","0",".","del","="]
+    let keys = ["AC","del","()","÷","7","8","9","×","4","5","6","−","1","2","3","+","0",".","%","="]
     var style: StyleID { StyleID(rawValue: shape) ?? .circle }
     func tap(_ key: String) {
         let fresh = model.previous.isEmpty
@@ -68,7 +104,7 @@ struct MainView: View {
         let key = keys[i]
         let dark = i < 3 || i % 4 == 3
         let bg: Color = i == 19 ? .light : (i < 3 ? .action : (dark ? .lime : .digit))
-        return Button { tap(key) } label: {
+        return ElasticKey(action: { tap(key) }) label: {
             ZStack {
                 KeyShape(style:style).fill(bg)
                 Group {
@@ -77,7 +113,7 @@ struct MainView: View {
                 }.font(.system(size:d * (i < 3 || key == "del" ? 0.34 : 0.43),weight:.regular,design:.rounded))
                     .foregroundStyle(dark ? Color.ink : Color.light)
             }.frame(width:d,height:d).contentShape(Rectangle())
-        }.buttonStyle(PressStyle()).accessibilityLabel(key == "del" ? "Стереть символ" : key)
+        }.accessibilityLabel(key == "del" ? "Стереть символ" : key)
     }
     var body: some View {
         GeometryReader { geo in
@@ -93,8 +129,8 @@ struct MainView: View {
                     Button { settings = true } label: { Image(systemName:"ellipsis").rotationEffect(.degrees(90)).frame(width:32,height:44) }.accessibilityLabel("Настройки")
                 }.font(.title2).foregroundStyle(Color.light).frame(height:min(68,h*0.10))
                 VStack(alignment:.trailing,spacing:8) {
-                    Text(verbatim:model.previous.isEmpty ? model.text : model.previous).font(.system(size:min(30,h*0.041))).foregroundStyle(Color.action).truncationMode(.head)
-                    Text(verbatim:(model.text.isEmpty || !model.error.isEmpty ? "" : "= ") + model.preview).font(.system(size:min(68,h*0.09),weight:.medium,design:.rounded)).foregroundStyle(Color.light).truncationMode(.head).textSelection(.enabled)
+                    Text(verbatim:model.text.isEmpty ? "" : ((model.text.isEmpty || !model.error.isEmpty ? "" : "= ") + model.preview)).font(.system(size:min(30,h*0.041))).foregroundStyle(Color.action).truncationMode(.head)
+                    Text(verbatim:model.text.isEmpty ? "0" : (model.previous.isEmpty ? model.text : model.previous)).font(.system(size:min(68,h*0.09),weight:.medium,design:.rounded)).foregroundStyle(Color.light).truncationMode(.head).textSelection(.enabled)
                 }.lineLimit(1).minimumScaleFactor(0.32).padding(.horizontal,18)
                     .frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.trailing).background(Color.ink,in:RoundedRectangle(cornerRadius:26))
                 VStack(spacing:gap * 0.68) {
@@ -108,19 +144,16 @@ struct MainView: View {
         }.background(Color.olive.ignoresSafeArea()).tint(Color.light)
         .sheet(isPresented:$settings) {
             NavigationStack {
-                ScrollView {
-                    LazyVGrid(columns:[GridItem(.adaptive(minimum:128))],spacing:14) {
-                        ForEach(StyleID.allCases,id: \.rawValue) { item in
-                            Button { shape = item.rawValue } label: {
-                                VStack {
-                                    KeyShape(style:item).fill(Color.lime).frame(width:76,height:76)
-                                    HStack { Text(item.rawValue); if item == style { Image(systemName:"checkmark.circle.fill") } }
-                                }.padding(.vertical,14).frame(maxWidth:.infinity).background(item == style ? Color.digit : Color.ink,in:RoundedRectangle(cornerRadius:20))
-                            }
-                        }
-                    }.padding()
-                    Button("Вернуть Circle") { shape = StyleID.circle.rawValue }
-                }.background(Color.olive).navigationTitle("Форма кнопок").navigationBarTitleDisplayMode(.inline)
+                List(StyleID.allCases,id: \.rawValue) { item in
+                    Button { shape = item.rawValue } label: {
+                        HStack(spacing:16) {
+                            KeyShape(style:item).fill(Color.lime).frame(width:42,height:42)
+                            Text(item.title)
+                            Spacer()
+                            if item == style { Image(systemName:"checkmark") }
+                        }.foregroundStyle(Color.light).contentShape(Rectangle())
+                    }.listRowBackground(Color.ink)
+                }.scrollContentBackground(.hidden).background(Color.olive).navigationTitle("Формы иконок").navigationBarTitleDisplayMode(.inline)
                 .toolbar { Button("Готово") { settings = false } }
             }.tint(Color.light)
         }
@@ -142,3 +175,4 @@ struct MainView: View {
         }
     }
 }
+
