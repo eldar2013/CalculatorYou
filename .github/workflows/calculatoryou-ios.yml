@@ -5,6 +5,7 @@ on:
     paths:
       - 'LimeCalc/**'
       - '.github/workflows/calculatoryou-ios.yml'
+      - 'Без названия25_20261225224202.png'
 permissions:
   contents: read
 jobs:
@@ -15,7 +16,9 @@ jobs:
       - name: Install XcodeGen
         run: command -v xcodegen || brew install xcodegen
       - name: Prepare app icon
-        run: mkdir -p LimeCalc/App/Assets.xcassets/AppIcon.appiconset && cp C081AF13-DEE0-42E4-9A18-827B57B6CDDD.png LimeCalc/App/Assets.xcassets/AppIcon.appiconset/Icon.png
+        run: |
+          mkdir -p LimeCalc/App/Assets.xcassets/AppIcon.appiconset
+          sips -z 1024 1024 "Без названия25_20261225224202.png" --out LimeCalc/App/Assets.xcassets/AppIcon.appiconset/Icon.png
       - name: Test and build unsigned IPA
         working-directory: LimeCalc
         run: bash build.sh
