@@ -1,16 +1,15 @@
-name: LimeCalc
+name: CalculatorYou
 options:
   deploymentTarget:
     iOS: '16.0'
 targets:
-  LimeCalc:
+  CalculatorYou:
     type: application
     platform: iOS
     sources: [App]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.eldar2013.calculatoryou.mobile
-        PRODUCT_NAME: CalculatorYou
         TARGETED_DEVICE_FAMILY: '1'
         SWIFT_VERSION: '5.0'
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -21,8 +20,9 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         MARKETING_VERSION: '1.0'
         CURRENT_PROJECT_VERSION: '1'
+        PRODUCT_NAME: CalculatorYou
 schemes:
-  LimeCalc:
+  CalculatorYou:
     build:
       targets:
-        LimeCalc: all
+        CalculatorYou: all
