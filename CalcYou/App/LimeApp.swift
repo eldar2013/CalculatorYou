@@ -1,15 +1,31 @@
 import SwiftUI
 
 @main struct CalculatorYouApp: App {
-    var body: some Scene { WindowGroup { MainView().preferredColorScheme(.dark) } }
+    var body: some Scene { WindowGroup { MainView() } }
 }
-extension Color {
-    static let olive = Color(red: 0.216, green: 0.271, blue: 0.039)
-    static let ink = Color(red: 0.114, green: 0.153, blue: 0.016)
-    static let digit = Color(red: 0.333, green: 0.388, blue: 0.078)
-    static let lime = Color(red: 0.714, green: 0.827, blue: 0.090)
-    static let light = Color(red: 0.91, green: 0.98, blue: 0.259)
-    static let action = Color(red: 0.675, green: 0.776, blue: 0.153)
+struct ThemePalette {
+    let background: Color
+    let panel: Color
+    let digit: Color
+    let lime: Color
+    let text: Color
+    let action: Color
+    static let light = ThemePalette(
+        background: Color(red: 0.216, green: 0.271, blue: 0.039),
+        panel: Color(red: 0.114, green: 0.153, blue: 0.016),
+        digit: Color(red: 0.333, green: 0.388, blue: 0.078),
+        lime: Color(red: 0.714, green: 0.827, blue: 0.090),
+        text: Color(red: 0.91, green: 0.98, blue: 0.259),
+        action: Color(red: 0.675, green: 0.776, blue: 0.153)
+    )
+    static let dark = ThemePalette(
+        background: Color(red: 0.025, green: 0.035, blue: 0.008),
+        panel: Color(red: 0.055, green: 0.075, blue: 0.012),
+        digit: Color(red: 0.105, green: 0.145, blue: 0.018),
+        lime: Color(red: 0.82, green: 0.94, blue: 0.12),
+        text: Color(red: 0.88, green: 1.0, blue: 0.30),
+        action: Color(red: 0.72, green: 0.86, blue: 0.08)
+    )
 }
 enum StyleID: String, CaseIterable { case circle = "Circle", square = "Square", slanted = "Slanted", arch = "Arch", sunny = "Sunny", flower = "Flower" }
 struct KeyShape: Shape {
@@ -91,6 +107,17 @@ struct MainView: View {
     @State private var settings = false
     @State private var history = false
     @AppStorage("secretEasterEggEnabled") private var secretEasterEggEnabled = true
+    @AppStorage("appearanceMode") private var appearanceMode = "system"
+    @Environment(\.colorScheme) private var systemColorScheme
+    var isDarkTheme: Bool { appearanceMode == "dark" || (appearanceMode == "system" && systemColorScheme == .dark) }
+    var palette: ThemePalette { isDarkTheme ? .dark : .light }
+    var preferredColorScheme: ColorScheme? {
+        switch appearanceMode {
+        case "light": return .light
+        case "dark": return .dark
+        default: return nil
+        }
+    }
     @State private var secretVisible = false
     @State private var secretMotion = false
     @State private var secretTask: Task<Void, Never>?
@@ -118,10 +145,10 @@ struct MainView: View {
             }
         }
     }
-    func button(_ i: Int, _ d: CGFloat) -> some View {
+    func button(_ i: Int, _ d: CGFloat, palette: ThemePalette) -> some View {
         let key = keys[i]
         let dark = i < 3 || i % 4 == 3
-        let bg: Color = i == 19 ? .light : (i < 3 ? .action : (dark ? .lime : .digit))
+        let bg: Color = i == 19 ? palette.text : (i < 3 ? palette.action : (dark ? palette.lime : palette.digit))
         return ElasticKey(action: { tap(key) }, label: {
             ZStack {
                 KeyShape(style:style).fill(bg)
@@ -129,7 +156,7 @@ struct MainView: View {
                     if key == "del" { Image(systemName:"delete.left") }
                     else { Text(verbatim:key) }
                 }.font(.system(size:d * (i < 3 || key == "del" ? 0.34 : 0.43),weight:.regular,design:.rounded))
-                    .foregroundStyle(dark ? Color.ink : Color.light)
+                    .foregroundStyle(dark ? palette.panel : palette.text)
             }.frame(width:d,height:d).contentShape(Rectangle())
         }).accessibilityLabel(key == "del" ? "Стереть символ" : key)
     }
@@ -145,16 +172,16 @@ struct MainView: View {
                     Spacer()
                     Button { history = true } label: { Image(systemName:"clock.arrow.circlepath").frame(width:44,height:44) }.accessibilityLabel("История")
                     Button { settings = true } label: { Image(systemName:"ellipsis").rotationEffect(.degrees(90)).frame(width:32,height:44) }.accessibilityLabel("Настройки")
-                }.font(.title2).foregroundStyle(Color.light).frame(height:min(68,h*0.10))
+                }.font(.title2).foregroundStyle(palette.text).frame(height:min(68,h*0.10))
                 VStack(alignment:.trailing,spacing:8) {
-                    Text(verbatim:(!model.previous.isEmpty || model.text.isEmpty || !model.error.isEmpty || model.preview == "…") ? "" : "= " + model.preview).font(.system(size:min(30,h*0.041))).foregroundStyle(Color.action).truncationMode(.head)
-                    Text(verbatim:model.text.isEmpty ? "0" : model.text).font(.system(size:min(68,h*0.09),weight:.medium,design:.rounded)).foregroundStyle(Color.light).truncationMode(.head).textSelection(.enabled)
+                    Text(verbatim:(!model.previous.isEmpty || model.text.isEmpty || !model.error.isEmpty || model.preview == "…") ? "" : "= " + model.preview).font(.system(size:min(30,h*0.041))).foregroundStyle(palette.action).truncationMode(.head)
+                    Text(verbatim:model.text.isEmpty ? "0" : model.text).font(.system(size:min(68,h*0.09),weight:.medium,design:.rounded)).foregroundStyle(palette.text).truncationMode(.head).textSelection(.enabled)
                 }.lineLimit(1).minimumScaleFactor(0.32).padding(.horizontal,18)
-                    .frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.trailing).background(Color.ink,in:RoundedRectangle(cornerRadius:26))
+                    .frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.trailing).background(palette.panel,in:RoundedRectangle(cornerRadius:26))
                 VStack(spacing:gap * 0.68) {
                     ForEach(0..<5,id: \.self) { row in
                         HStack(spacing:gap) {
-                            ForEach(0..<4,id: \.self) { col in button(row*4+col,d) }
+                            ForEach(0..<4,id: \.self) { col in button(row*4+col,d,palette:palette) }
                         }
                     }
                 }.padding(.top,16).padding(.bottom,8)
@@ -174,26 +201,33 @@ struct MainView: View {
                     .transition(.opacity)
                 }
             }
-        }.background(Color.olive.ignoresSafeArea()).tint(Color.light)
+        }.background(palette.background.ignoresSafeArea()).tint(palette.text)
         .sheet(isPresented:$settings) {
             NavigationStack {
                 List {
+                    Section("Внешний вид") {
+                        Picker("Тема", selection: $appearanceMode) {
+                            Text("Авто").tag("system")
+                            Text("Светлая").tag("light")
+                            Text("Тёмная").tag("dark")
+                        }.pickerStyle(.segmented)
+                    }
                     ForEach(StyleID.allCases,id: \.rawValue) { item in
                         Button { shape = item.rawValue } label: {
                             HStack(spacing:16) {
-                                KeyShape(style:item).fill(Color.lime).frame(width:42,height:42)
+                                KeyShape(style:item).fill(palette.lime).frame(width:42,height:42)
                                 Text(item.title)
                                 Spacer()
                                 if item == style { Image(systemName:"checkmark") }
-                            }.foregroundStyle(Color.light).contentShape(Rectangle())
-                        }.listRowBackground(Color.ink)
+                            }.foregroundStyle(palette.text).contentShape(Rectangle())
+                        }.listRowBackground(palette.panel)
                     }
                     Section {
-                        Toggle("Секретная пасхалка", isOn: $secretEasterEggEnabled).tint(Color.lime)
-                    }.listRowBackground(Color.ink)
-                }.scrollContentBackground(.hidden).background(Color.olive).navigationTitle("Настройки").navigationBarTitleDisplayMode(.inline)
+                        Toggle("Секретная пасхалка", isOn: $secretEasterEggEnabled).tint(palette.lime)
+                    }.listRowBackground(palette.panel)
+                }.scrollContentBackground(.hidden).background(palette.background).navigationTitle("Настройки").navigationBarTitleDisplayMode(.inline)
                 .toolbar { Button("Готово") { settings = false } }
-            }.tint(Color.light)
+            }.tint(palette.text)
         }
         .sheet(isPresented:$history) {
             NavigationStack {
@@ -209,8 +243,9 @@ struct MainView: View {
                     ToolbarItem(placement:.cancellationAction) { Button("Очистить") { records = "" } }
                     ToolbarItem(placement:.confirmationAction) { Button("Готово") { history = false } }
                 }
-            }.tint(Color.light)
+            }.tint(palette.text)
         }
+        .preferredColorScheme(preferredColorScheme)
     }
 }
 
