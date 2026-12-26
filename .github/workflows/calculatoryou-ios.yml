@@ -6,6 +6,7 @@ on:
       - 'CalcYou/**'
       - '.github/workflows/calculatoryou-ios.yml'
       - 'Без названия25_20261225224202.png'
+      - 'Без названия29_20261226231507.png'
 permissions:
   contents: read
 jobs:
@@ -19,6 +20,7 @@ jobs:
         run: |
           mkdir -p CalcYou/App/Assets.xcassets/AppIcon.appiconset
           sips -z 1024 1024 "Без названия25_20261225224202.png" --out CalcYou/App/Assets.xcassets/AppIcon.appiconset/Icon.png
+          sips -z 1024 1024 "Без названия29_20261226231507.png" --out CalcYou/App/Assets.xcassets/AppIcon.appiconset/Icon-Dark.png
       - name: Test and build unsigned IPA
         working-directory: CalcYou
         run: bash build.sh
