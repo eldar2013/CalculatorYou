@@ -164,11 +164,9 @@ struct MainView: View {
                     ZStack {
                         Image("Secret67").resizable().scaledToFit().frame(width:min(w * 0.42, 170))
                         Image("SecretHandUp").resizable().scaledToFit().frame(width:min(w * 0.30, 122))
-                            .rotationEffect(.degrees(secretMotion ? -38 : 38), anchor: .bottom)
-                            .offset(x: -w * 0.29, y: h * 0.035)
+                            .offset(x: -w * 0.29, y: secretMotion ? -h * 0.13 : h * 0.13)
                         Image("SecretHandDown").resizable().scaledToFit().frame(width:min(w * 0.30, 122))
-                            .rotationEffect(.degrees(secretMotion ? 38 : -38), anchor: .bottom)
-                            .offset(x: w * 0.29, y: h * 0.035)
+                            .offset(x: w * 0.29, y: secretMotion ? h * 0.13 : -h * 0.13)
                     }
                     .frame(maxWidth:.infinity,maxHeight:.infinity)
                     .background(Color.black.opacity(0.12))
