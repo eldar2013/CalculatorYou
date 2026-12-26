@@ -106,7 +106,7 @@ struct MainView: View {
                 secretTask?.cancel()
                 secretVisible = true
                 secretMotion = false
-                withAnimation(.spring(response: 0.55, dampingFraction: 0.62)) { secretMotion = true }
+                withAnimation(.easeInOut(duration: 0.65).repeatForever(autoreverses: true)) { secretMotion = true }
                 secretTask = Task {
                     try? await Task.sleep(nanoseconds: 3_000_000_000)
                     guard !Task.isCancelled else { return }
@@ -162,11 +162,13 @@ struct MainView: View {
             .overlay {
                 if secretVisible {
                     ZStack {
-                        Image("Secret67").resizable().scaledToFit().frame(width:min(w * 0.48, 190))
-                        Image("SecretHandUp").resizable().scaledToFit().frame(width:min(w * 0.34, 138))
-                            .offset(x: -w * 0.24, y: secretMotion ? -h * 0.24 : 0)
-                        Image("SecretHandDown").resizable().scaledToFit().frame(width:min(w * 0.34, 138))
-                            .offset(x: w * 0.24, y: secretMotion ? h * 0.24 : 0)
+                        Image("Secret67").resizable().scaledToFit().frame(width:min(w * 0.42, 170))
+                        Image("SecretHandUp").resizable().scaledToFit().frame(width:min(w * 0.30, 122))
+                            .rotationEffect(.degrees(secretMotion ? -38 : 38), anchor: .bottom)
+                            .offset(x: -w * 0.29, y: h * 0.035)
+                        Image("SecretHandDown").resizable().scaledToFit().frame(width:min(w * 0.30, 122))
+                            .rotationEffect(.degrees(secretMotion ? 38 : -38), anchor: .bottom)
+                            .offset(x: w * 0.29, y: h * 0.035)
                     }
                     .frame(maxWidth:.infinity,maxHeight:.infinity)
                     .background(Color.black.opacity(0.12))
@@ -177,15 +179,17 @@ struct MainView: View {
         }.background(Color.olive.ignoresSafeArea()).tint(Color.light)
         .sheet(isPresented:$settings) {
             NavigationStack {
-                List(StyleID.allCases,id: \.rawValue) { item in
-                    Button { shape = item.rawValue } label: {
-                        HStack(spacing:16) {
-                            KeyShape(style:item).fill(Color.lime).frame(width:42,height:42)
-                            Text(item.title)
-                            Spacer()
-                            if item == style { Image(systemName:"checkmark") }
-                        }.foregroundStyle(Color.light).contentShape(Rectangle())
-                    }.listRowBackground(Color.ink)
+                List {
+                    ForEach(StyleID.allCases,id: \.rawValue) { item in
+                        Button { shape = item.rawValue } label: {
+                            HStack(spacing:16) {
+                                KeyShape(style:item).fill(Color.lime).frame(width:42,height:42)
+                                Text(item.title)
+                                Spacer()
+                                if item == style { Image(systemName:"checkmark") }
+                            }.foregroundStyle(Color.light).contentShape(Rectangle())
+                        }.listRowBackground(Color.ink)
+                    }
                     Section {
                         Toggle("Секретная пасхалка", isOn: $secretEasterEggEnabled).tint(Color.lime)
                     }.listRowBackground(Color.ink)
