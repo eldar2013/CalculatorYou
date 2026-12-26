@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'LimeCalc/**'
+      - 'CalcYou/**'
       - '.github/workflows/calculatoryou-ios.yml'
       - 'Без названия25_20261225224202.png'
 permissions:
@@ -17,13 +17,13 @@ jobs:
         run: command -v xcodegen || brew install xcodegen
       - name: Prepare app icon
         run: |
-          mkdir -p LimeCalc/App/Assets.xcassets/AppIcon.appiconset
-          sips -z 1024 1024 "Без названия25_20261225224202.png" --out LimeCalc/App/Assets.xcassets/AppIcon.appiconset/Icon.png
+          mkdir -p CalcYou/App/Assets.xcassets/AppIcon.appiconset
+          sips -z 1024 1024 "Без названия25_20261225224202.png" --out CalcYou/App/Assets.xcassets/AppIcon.appiconset/Icon.png
       - name: Test and build unsigned IPA
-        working-directory: LimeCalc
+        working-directory: CalcYou
         run: bash build.sh
       - uses: actions/upload-artifact@v4
         with:
           name: CalculatorYou-iOS-unsigned
-          path: LimeCalc/out/CalculatorYou-unsigned.ipa
+          path: CalcYou/out/CalculatorYou-unsigned.ipa
           if-no-files-found: error

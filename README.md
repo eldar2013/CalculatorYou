@@ -10,5 +10,5 @@ The IPA is unsigned and must be signed with an Apple Developer team before insta
 
 ## Project
 
-- `LimeCalc/` — SwiftUI app and build scripts.
+- `CalcYou/` — SwiftUI app and build scripts.
 - `.github/workflows/` — GitHub Actions build workflow.

@@ -9,7 +9,7 @@ CalculatorYou • SwiftUI • iPhone • iOS 16+
 
 Локальная сборка на Mac
 1. Установите Xcode и XcodeGen.
-2. Перейдите в папку LimeCalc.
+2. Перейдите в папку CalcYou.
 3. Выполните: bash build.sh
 
 Для запуска на iPhone откройте созданный CalculatorYou.xcodeproj, в Signing & Capabilities выберите Team и нажмите Run. Bundle ID: com.eldar2013.calculatoryou.mobile.

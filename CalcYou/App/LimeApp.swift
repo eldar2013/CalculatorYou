@@ -90,6 +90,10 @@ struct MainView: View {
     @State private var model = Calculator()
     @State private var settings = false
     @State private var history = false
+    @AppStorage("secretEasterEggEnabled") private var secretEasterEggEnabled = true
+    @State private var secretVisible = false
+    @State private var secretMotion = false
+    @State private var secretTask: Task<Void, Never>?
     let keys = ["AC","del","()","÷","7","8","9","×","4","5","6","−","1","2","3","+","0",".","%","="]
     var style: StyleID { StyleID(rawValue: shape) ?? .circle }
     func tap(_ key: String) {
@@ -98,6 +102,20 @@ struct MainView: View {
         if key == "=" && fresh && !model.previous.isEmpty {
             let line = model.previous + " = " + model.text
             records = ([line] + records.components(separatedBy:"\n").filter { !$0.isEmpty }).prefix(50).joined(separator:"\n")
+            if secretEasterEggEnabled, Decimal(string: model.text, locale: Locale(identifier: "en_US_POSIX")) == 67 {
+                secretTask?.cancel()
+                secretVisible = true
+                secretMotion = false
+                withAnimation(.spring(response: 0.55, dampingFraction: 0.62)) { secretMotion = true }
+                secretTask = Task {
+                    try? await Task.sleep(nanoseconds: 3_000_000_000)
+                    guard !Task.isCancelled else { return }
+                    await MainActor.run {
+                        withAnimation(.easeOut(duration: 0.25)) { secretVisible = false }
+                        secretMotion = false
+                    }
+                }
+            }
         }
     }
     func button(_ i: Int, _ d: CGFloat) -> some View {
@@ -129,8 +147,8 @@ struct MainView: View {
                     Button { settings = true } label: { Image(systemName:"ellipsis").rotationEffect(.degrees(90)).frame(width:32,height:44) }.accessibilityLabel("Настройки")
                 }.font(.title2).foregroundStyle(Color.light).frame(height:min(68,h*0.10))
                 VStack(alignment:.trailing,spacing:8) {
-                    Text(verbatim:model.text.isEmpty ? "" : ((model.text.isEmpty || !model.error.isEmpty ? "" : "= ") + model.preview)).font(.system(size:min(30,h*0.041))).foregroundStyle(Color.action).truncationMode(.head)
-                    Text(verbatim:model.text.isEmpty ? "0" : (model.previous.isEmpty ? model.text : model.previous)).font(.system(size:min(68,h*0.09),weight:.medium,design:.rounded)).foregroundStyle(Color.light).truncationMode(.head).textSelection(.enabled)
+                    Text(verbatim:(!model.previous.isEmpty || model.text.isEmpty || !model.error.isEmpty || model.preview == "…") ? "" : "= " + model.preview).font(.system(size:min(30,h*0.041))).foregroundStyle(Color.action).truncationMode(.head)
+                    Text(verbatim:model.text.isEmpty ? "0" : model.text).font(.system(size:min(68,h*0.09),weight:.medium,design:.rounded)).foregroundStyle(Color.light).truncationMode(.head).textSelection(.enabled)
                 }.lineLimit(1).minimumScaleFactor(0.32).padding(.horizontal,18)
                     .frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.trailing).background(Color.ink,in:RoundedRectangle(cornerRadius:26))
                 VStack(spacing:gap * 0.68) {
@@ -141,6 +159,21 @@ struct MainView: View {
                     }
                 }.padding(.top,16).padding(.bottom,8)
             }.frame(width:w,height:h).frame(maxWidth:.infinity)
+            .overlay {
+                if secretVisible {
+                    ZStack {
+                        Image("Secret67").resizable().scaledToFit().frame(width:min(w * 0.48, 190))
+                        Image("SecretHandUp").resizable().scaledToFit().frame(width:min(w * 0.34, 138))
+                            .offset(y: secretMotion ? -h * 0.24 : 0)
+                        Image("SecretHandDown").resizable().scaledToFit().frame(width:min(w * 0.34, 138))
+                            .offset(y: secretMotion ? h * 0.24 : 0)
+                    }
+                    .frame(maxWidth:.infinity,maxHeight:.infinity)
+                    .background(Color.black.opacity(0.12))
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+                }
+            }
         }.background(Color.olive.ignoresSafeArea()).tint(Color.light)
         .sheet(isPresented:$settings) {
             NavigationStack {
@@ -153,7 +186,10 @@ struct MainView: View {
                             if item == style { Image(systemName:"checkmark") }
                         }.foregroundStyle(Color.light).contentShape(Rectangle())
                     }.listRowBackground(Color.ink)
-                }.scrollContentBackground(.hidden).background(Color.olive).navigationTitle("Формы иконок").navigationBarTitleDisplayMode(.inline)
+                    Section {
+                        Toggle("Секретная пасхалка", isOn: $secretEasterEggEnabled).tint(Color.lime)
+                    }.listRowBackground(Color.ink)
+                }.scrollContentBackground(.hidden).background(Color.olive).navigationTitle("Настройки").navigationBarTitleDisplayMode(.inline)
                 .toolbar { Button("Готово") { settings = false } }
             }.tint(Color.light)
         }
